@@ -135,18 +135,7 @@ func ParseListener(mapping map[string]any) (C.InboundListener, error) {
 		}
 		listener, err = IN.NewTuic(tuicOption)
 	case "shadowquic":
-		shadowQuicOption := &IN.ShadowQuicOption{
-			MaxIdleTime:          30000,
-			ALPN:                 []string{"h3"},
-			MaxDatagramFrameSize: 1400,
-			CongestionController: "bbr",
-			ZeroRTT:              true,
-		}
-		err = decoder.Decode(mapping, shadowQuicOption)
-		if err != nil {
-			return nil, err
-		}
-		listener, err = IN.NewShadowQuic(shadowQuicOption)
+		return nil, fmt.Errorf("shadowquic inbound is disabled in this build (taproom-slim)")
 	case "anytls":
 		anytlsOption := &IN.AnyTLSOption{}
 		err = decoder.Decode(mapping, anytlsOption)
@@ -169,12 +158,7 @@ func ParseListener(mapping map[string]any) (C.InboundListener, error) {
 		}
 		listener, err = IN.NewSudoku(sudokuOption)
 	case "trusttunnel":
-		trusttunnelOption := &IN.TrustTunnelOption{}
-		err = decoder.Decode(mapping, trusttunnelOption)
-		if err != nil {
-			return nil, err
-		}
-		listener, err = IN.NewTrustTunnel(trusttunnelOption)
+		return nil, fmt.Errorf("trusttunnel inbound is disabled in this build (taproom-slim)")
 	case "naive":
 		naiveOption := &IN.NaiveOption{}
 		err = decoder.Decode(mapping, naiveOption)

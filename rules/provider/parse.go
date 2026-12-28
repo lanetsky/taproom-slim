@@ -25,11 +25,14 @@ type ruleProviderSchema struct {
 	PathInBundle string              `provider:"path-in-bundle,omitempty"`
 }
 
-func ParseRuleProvider(name string, mapping map[string]any, parse common.ParseRuleFunc, makeBundleFile func(pathInBundle string) resource.BundleFile) (P.RuleProvider, error) {
+func ParseRuleProvider(name string, mapping map[string]any, parse common.ParseRuleFunc) (P.RuleProvider, error) {
 	schema := &ruleProviderSchema{}
 	decoder := structure.NewDecoder(structure.Option{TagName: "provider", WeaklyTypedInput: true})
 	if err := decoder.Decode(mapping, schema); err != nil {
 		return nil, err
+	}
+	if schema.PathInBundle != "" {
+		return nil, fmt.Errorf("rule-bundle is disabled in this build (taproom-slim)")
 	}
 	behavior, err := P.ParseBehavior(schema.Behavior)
 	if err != nil {
@@ -65,5 +68,5 @@ func ParseRuleProvider(name string, mapping map[string]any, parse common.ParseRu
 
 	interval := time.Duration(uint(schema.Interval)) * time.Second
 
-	return NewRuleSetProvider(name, behavior, format, interval, vehicle, schema.Payload, makeBundleFile(schema.PathInBundle), parse), nil
+	return NewRuleSetProvider(name, behavior, format, interval, vehicle, schema.Payload, nil, parse), nil
 }

@@ -41,9 +41,7 @@ const (
 	ANYTLS
 	MIERU
 	SUDOKU
-	TRUSTTUNNEL
 	NAIVE
-	SHADOWQUIC
 	INNER
 )
 
@@ -121,12 +119,8 @@ func (t Type) String() string {
 		return "Mieru"
 	case SUDOKU:
 		return "Sudoku"
-	case TRUSTTUNNEL:
-		return "TrustTunnel"
 	case NAIVE:
 		return "Naive"
-	case SHADOWQUIC:
-		return "ShadowQuic"
 	case INNER:
 		return "Inner"
 	default:
@@ -173,12 +167,8 @@ func ParseType(t string) (*Type, error) {
 		res = MIERU
 	case "SUDOKU":
 		res = SUDOKU
-	case "TRUSTTUNNEL":
-		res = TRUSTTUNNEL
 	case "NAIVE":
 		res = NAIVE
-	case "SHADOWQUIC":
-		res = SHADOWQUIC
 	case "INNER":
 		res = INNER
 	default:

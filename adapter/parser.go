@@ -35,12 +35,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewShadowSocks(*ssOption)
 	case "ssr":
-		ssrOption := &outbound.ShadowSocksROption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, ssrOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewShadowSocksR(*ssrOption)
+		return nil, fmt.Errorf("ssr is disabled in this build (taproom-slim)")
 	case "socks5":
 		socksOption := &outbound.Socks5Option{BasicOption: basicOption}
 		err = decoder.Decode(mapping, socksOption)
@@ -84,12 +79,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewTrojan(*trojanOption)
 	case "hysteria":
-		hyOption := &outbound.HysteriaOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, hyOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewHysteria(*hyOption)
+		return nil, fmt.Errorf("hysteria is disabled in this build (taproom-slim)")
 	case "hysteria2":
 		hyOption := &outbound.Hysteria2Option{BasicOption: basicOption}
 		err = decoder.Decode(mapping, hyOption)
@@ -112,12 +102,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewTuic(*tuicOption)
 	case "shadowquic":
-		shadowQuicOption := &outbound.ShadowQuicOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, shadowQuicOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewShadowQuic(*shadowQuicOption)
+		return nil, fmt.Errorf("shadowquic is disabled in this build (taproom-slim)")
 	case "gost-relay":
 		relayOption := &outbound.GostRelayOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, relayOption)
@@ -189,12 +174,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewMasque(*masqueOption)
 	case "trusttunnel":
-		trustTunnelOption := &outbound.TrustTunnelOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, trustTunnelOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewTrustTunnel(*trustTunnelOption)
+		return nil, fmt.Errorf("trusttunnel is disabled in this build (taproom-slim)")
 	case "naive":
 		naiveOption := &outbound.NaiveOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, naiveOption)
@@ -203,12 +183,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewNaive(*naiveOption)
 	case "openvpn":
-		openVPNOption := &outbound.OpenVPNOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, openVPNOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewOpenVPN(*openVPNOption)
+		return nil, fmt.Errorf("openvpn is disabled in this build (taproom-slim)")
 	case "tailscale":
 		tailscaleOption := &outbound.TailscaleOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, tailscaleOption)

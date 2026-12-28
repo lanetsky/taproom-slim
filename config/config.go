@@ -76,9 +76,6 @@ type Inbound struct {
 	TProxyPort        int            `json:"tproxy-port"`
 	MixedPort         int            `json:"mixed-port"`
 	Tun               LC.Tun         `json:"tun"`
-	TuicServer        LC.TuicServer  `json:"tuic-server"`
-	ShadowSocksConfig string         `json:"ss-config"`
-	VmessConfig       string         `json:"vmess-config"`
 	Authentication    []string       `json:"authentication"`
 	SkipAuthPrefixes  []netip.Prefix `json:"skip-auth-prefixes"`
 	LanAllowedIPs     []netip.Prefix `json:"lan-allowed-ips"`
@@ -332,19 +329,9 @@ type RawTun struct {
 	ProcessorsPerChannel int `yaml:"processors-per-channel" json:"processors-per-channel,omitempty"`
 }
 
+// RawTuicServer is kept only to detect and reject the removed tuic-server config.
 type RawTuicServer struct {
-	Enable                bool              `yaml:"enable" json:"enable"`
-	Listen                string            `yaml:"listen" json:"listen"`
-	Token                 []string          `yaml:"token" json:"token"`
-	Users                 map[string]string `yaml:"users" json:"users,omitempty"`
-	Certificate           string            `yaml:"certificate" json:"certificate"`
-	PrivateKey            string            `yaml:"private-key" json:"private-key"`
-	CongestionController  string            `yaml:"congestion-controller" json:"congestion-controller,omitempty"`
-	MaxIdleTime           int               `yaml:"max-idle-time" json:"max-idle-time,omitempty"`
-	AuthenticationTimeout int               `yaml:"authentication-timeout" json:"authentication-timeout,omitempty"`
-	ALPN                  []string          `yaml:"alpn" json:"alpn,omitempty"`
-	MaxUdpRelayPacketSize int               `yaml:"max-udp-relay-packet-size" json:"max-udp-relay-packet-size,omitempty"`
-	CWND                  int               `yaml:"cwnd" json:"cwnd,omitempty"`
+	Enable bool `yaml:"enable" json:"enable"`
 }
 
 type RawIPTables struct {
@@ -555,19 +542,6 @@ func DefaultRawConfig() *RawConfig {
 			SendMsgX:             false, // In the current implementation, if enabled, the kernel may freeze during multi-thread downloads, so it is disabled by default.
 			ProcessorsPerChannel: 1,     // For most users, memory usage is more important than peak performance. Setting this to 1 can significantly reduce memory consumption.
 		},
-		TuicServer: RawTuicServer{
-			Enable:                false,
-			Token:                 nil,
-			Users:                 nil,
-			Certificate:           "",
-			PrivateKey:            "",
-			Listen:                "",
-			CongestionController:  "",
-			MaxIdleTime:           15000,
-			AuthenticationTimeout: 1000,
-			ALPN:                  []string{"h3"},
-			MaxUdpRelayPacketSize: 1500,
-		},
 		IPTables: RawIPTables{
 			Enable:           false,
 			InboundInterface: "lo",
@@ -728,9 +702,14 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 		return nil, err
 	}
 
-	err = parseTuicServer(rawCfg.TuicServer, config.General)
-	if err != nil {
-		return nil, err
+	if rawCfg.ShadowSocksConfig != "" {
+		return nil, errors.New("ss-config is disabled in this build (taproom-slim)")
+	}
+	if rawCfg.VmessConfig != "" {
+		return nil, errors.New("vmess-config is disabled in this build (taproom-slim)")
+	}
+	if rawCfg.TuicServer.Enable {
+		return nil, errors.New("tuic-server is disabled in this build (taproom-slim)")
 	}
 
 	config.Users = parseAuthentication(rawCfg.Authentication)
@@ -770,8 +749,6 @@ func parseGeneral(cfg *RawConfig) (*General, error) {
 			RedirPort:         cfg.RedirPort,
 			TProxyPort:        cfg.TProxyPort,
 			MixedPort:         cfg.MixedPort,
-			ShadowSocksConfig: cfg.ShadowSocksConfig,
-			VmessConfig:       cfg.VmessConfig,
 			AllowLan:          cfg.AllowLan,
 			SkipAuthPrefixes:  cfg.SkipAuthPrefixes,
 			LanAllowedIPs:     cfg.LanAllowedIPs,
@@ -1752,24 +1729,6 @@ func parseTun(rawTun RawTun, dns *DNS, general *General) error {
 		ProcessorsPerChannel: rawTun.ProcessorsPerChannel,
 	}
 
-	return nil
-}
-
-func parseTuicServer(rawTuic RawTuicServer, general *General) error {
-	general.TuicServer = LC.TuicServer{
-		Enable:                rawTuic.Enable,
-		Listen:                rawTuic.Listen,
-		Token:                 rawTuic.Token,
-		Users:                 rawTuic.Users,
-		Certificate:           rawTuic.Certificate,
-		PrivateKey:            rawTuic.PrivateKey,
-		CongestionController:  rawTuic.CongestionController,
-		MaxIdleTime:           rawTuic.MaxIdleTime,
-		AuthenticationTimeout: rawTuic.AuthenticationTimeout,
-		ALPN:                  rawTuic.ALPN,
-		MaxUdpRelayPacketSize: rawTuic.MaxUdpRelayPacketSize,
-		CWND:                  rawTuic.CWND,
-	}
 	return nil
 }
 

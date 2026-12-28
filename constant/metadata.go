@@ -28,7 +28,6 @@ const (
 	SOCKS4
 	SOCKS5
 	SHADOWSOCKS
-	SNELL
 	VMESS
 	VLESS
 	REDIR
@@ -36,12 +35,6 @@ const (
 	TROJAN
 	TUNNEL
 	TUN
-	TUIC
-	HYSTERIA2
-	ANYTLS
-	MIERU
-	SUDOKU
-	NAIVE
 	INNER
 )
 
@@ -93,8 +86,6 @@ func (t Type) String() string {
 		return "Socks5"
 	case SHADOWSOCKS:
 		return "ShadowSocks"
-	case SNELL:
-		return "Snell"
 	case VMESS:
 		return "Vmess"
 	case VLESS:
@@ -109,18 +100,6 @@ func (t Type) String() string {
 		return "Tunnel"
 	case TUN:
 		return "Tun"
-	case TUIC:
-		return "Tuic"
-	case HYSTERIA2:
-		return "Hysteria2"
-	case ANYTLS:
-		return "AnyTLS"
-	case MIERU:
-		return "Mieru"
-	case SUDOKU:
-		return "Sudoku"
-	case NAIVE:
-		return "Naive"
 	case INNER:
 		return "Inner"
 	default:
@@ -141,8 +120,6 @@ func ParseType(t string) (*Type, error) {
 		res = SOCKS5
 	case "SHADOWSOCKS":
 		res = SHADOWSOCKS
-	case "SNELL":
-		res = SNELL
 	case "VMESS":
 		res = VMESS
 	case "VLESS":
@@ -157,18 +134,6 @@ func ParseType(t string) (*Type, error) {
 		res = TUNNEL
 	case "TUN":
 		res = TUN
-	case "TUIC":
-		res = TUIC
-	case "HYSTERIA2":
-		res = HYSTERIA2
-	case "ANYTLS":
-		res = ANYTLS
-	case "MIERU":
-		res = MIERU
-	case "SUDOKU":
-		res = SUDOKU
-	case "NAIVE":
-		res = NAIVE
 	case "INNER":
 		res = INNER
 	default:

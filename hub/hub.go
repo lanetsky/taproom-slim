@@ -73,7 +73,6 @@ func applyRoute(cfg *config.Config) {
 		ClientAuthType: cfg.TLS.ClientAuthType,
 		ClientAuthCert: cfg.TLS.ClientAuthCert,
 		EchKey:         cfg.TLS.EchKey,
-		DohServer:      cfg.Controller.ExternalDohServer,
 		IsDebug:        cfg.General.LogLevel == log.DEBUG,
 		Cors: route.Cors{
 			AllowOrigins:        cfg.Controller.Cors.AllowOrigins,

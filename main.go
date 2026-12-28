@@ -16,7 +16,6 @@ import (
 	"syscall"
 
 	"github.com/metacubex/mihomo/common/cmd"
-	"github.com/metacubex/mihomo/component/age"
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/updater"
 	"github.com/metacubex/mihomo/config"
@@ -25,9 +24,7 @@ import (
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/log"
-	"github.com/metacubex/mihomo/rules/provider"
 
-	yq "github.com/metacubex/yq/cmd"
 	"go.uber.org/automaxprocs/maxprocs"
 )
 
@@ -39,7 +36,6 @@ var (
 	configFile                    string
 	configString                  string
 	configBytes                   []byte
-	ageSecretKey                  string
 	externalUI                    string
 	externalController            string
 	externalControllerTLS         string
@@ -61,7 +57,6 @@ func init() {
 	flag.StringVar(&homeDir, "d", os.Getenv("CLASH_HOME_DIR"), "set configuration directory")
 	flag.StringVar(&configFile, "f", os.Getenv("CLASH_CONFIG_FILE"), "specify configuration file")
 	flag.StringVar(&configString, "config", os.Getenv("CLASH_CONFIG_STRING"), "specify base64-encoded configuration string")
-	flag.StringVar(&ageSecretKey, "age-secret-key", os.Getenv("CLASH_AGE_SECRET_KEY"), "specify age secret key to decrypt configuration")
 	flag.StringVar(&externalUI, "ext-ui", os.Getenv("CLASH_OVERRIDE_EXTERNAL_UI_DIR"), "override external ui directory")
 	flag.StringVar(&externalController, "ext-ctl", os.Getenv("CLASH_OVERRIDE_EXTERNAL_CONTROLLER"), "override external controller address")
 	flag.StringVar(&externalControllerTLS, "ext-ctl-tls", os.Getenv("CLASH_OVERRIDE_EXTERNAL_CONTROLLER_TLS"), "override external controller tls address")
@@ -98,25 +93,6 @@ func main() {
 
 	_, _ = maxprocs.Set(maxprocs.Logger(func(string, ...any) {}))
 
-	if len(os.Args) > 1 && os.Args[1] == "convert-ruleset" {
-		provider.ConvertMain(os.Args[2:])
-		return
-	}
-
-	if len(os.Args) > 1 && os.Args[1] == "age" {
-		age.Main(os.Args[2:])
-		return
-	}
-
-	if len(os.Args) > 1 && os.Args[1] == "yq" {
-		command := yq.New()
-		command.SetArgs(os.Args[2:])
-		if err := command.Execute(); err != nil {
-			os.Exit(1)
-		}
-		return
-	}
-
 	if version {
 		fmt.Printf("Mihomo Meta %s %s %s with %s %s\n",
 			C.Version, runtime.GOOS, runtime.GOARCH, runtime.Version(), C.BuildTime)
@@ -137,13 +113,6 @@ func main() {
 
 	if geodataMode {
 		geodata.SetGeodataMode(true)
-	}
-
-	if ageSecretKey != "" {
-		if err := age.VeritySecretKeys(ageSecretKey); err != nil {
-			log.Errorln("Parse age-secret-key error: %s", err.Error())
-		}
-		age.SetGlobalSecretKeys(ageSecretKey)
 	}
 
 	if configString != "" {

@@ -67,7 +67,6 @@ type Config struct {
 	ClientAuthType string
 	ClientAuthCert string
 	EchKey         string
-	DohServer      string
 	IsDebug        bool
 	Cors           Cors
 }
@@ -100,7 +99,7 @@ func SetUIPath(path string) {
 	uiPath = C.Path.Resolve(path)
 }
 
-func router(isDebug bool, secret string, dohServer string, cors Cors) *chi.Mux {
+func router(isDebug bool, secret string, cors Cors) *chi.Mux {
 	r := chi.NewRouter()
 	cors.Apply(r)
 	r.Group(func(r chi.Router) {
@@ -139,10 +138,6 @@ func router(isDebug bool, secret string, dohServer string, cors Cors) *chi.Mux {
 			})
 		})
 	}
-	if len(dohServer) > 0 && dohServer[0] == '/' {
-		r.Mount(dohServer, dohRouter())
-	}
-
 	return r
 }
 
@@ -165,7 +160,7 @@ func start(cfg *Config) {
 		log.Infoln("RESTful API listening at: %s", l.Addr().String())
 
 		server := &http.Server{
-			Handler: router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors),
+			Handler: router(cfg.IsDebug, cfg.Secret, cfg.Cors),
 		}
 		httpServer = server
 		if err = server.Serve(l); err != nil {
@@ -226,7 +221,7 @@ func startTLS(cfg *Config) {
 			}
 		}
 		server := &http.Server{
-			Handler: router(cfg.IsDebug, cfg.Secret, cfg.DohServer, cfg.Cors),
+			Handler: router(cfg.IsDebug, cfg.Secret, cfg.Cors),
 		}
 		tlsServer = server
 		if err = server.Serve(tls.NewListener(l, tlsConfig)); err != nil {
@@ -274,7 +269,7 @@ func startUnix(cfg *Config) {
 		log.Infoln("RESTful API unix listening at: %s", l.Addr().String())
 
 		server := &http.Server{
-			Handler: router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors),
+			Handler: router(cfg.IsDebug, "", cfg.Cors),
 		}
 		unixServer = server
 		if err = server.Serve(l); err != nil {
@@ -305,7 +300,7 @@ func startPipe(cfg *Config) {
 		log.Infoln("RESTful API pipe listening at: %s", l.Addr().String())
 
 		server := &http.Server{
-			Handler: router(cfg.IsDebug, "", cfg.DohServer, cfg.Cors),
+			Handler: router(cfg.IsDebug, "", cfg.Cors),
 		}
 		pipeServer = server
 		if err = server.Serve(l); err != nil {

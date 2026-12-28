@@ -2,8 +2,6 @@ package executor
 
 import (
 	"fmt"
-	"net"
-	"net/netip"
 	"os"
 	"runtime"
 	"strconv"
@@ -36,9 +34,7 @@ import (
 	authStore "github.com/metacubex/mihomo/listener/auth"
 	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/listener/inner"
-	"github.com/metacubex/mihomo/listener/tproxy"
 	"github.com/metacubex/mihomo/log"
-	"github.com/metacubex/mihomo/ntp/ntp"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
@@ -103,9 +99,7 @@ func ApplyConfig(cfg *config.Config, force bool) {
 	updateHosts(cfg.Hosts)
 	updateGeneral(cfg.General, true)
 	updateDNS(cfg.DNS, cfg.General.IPv6)
-	updateNTP(cfg.NTP) // initialize NTP after DNS because an NTP server may be a hostname.
 	updateListeners(cfg.General, cfg.Listeners, force)
-	updateIPTables(cfg)
 	updateTunnels(cfg.Tunnels)
 
 	tunnel.OnInnerLoading()
@@ -206,20 +200,6 @@ func updateExperimental(c *config.Experimental) {
 		_ = os.Setenv("QUIC_GO_DISABLE_ECN", strconv.FormatBool(true))
 	}
 	resolver.SetIP4PEnable(c.IP4PEnable)
-}
-
-func updateNTP(c *config.NTP) {
-	if c.Enable {
-		ntp.ReCreateNTPService(
-			net.JoinHostPort(c.Server, strconv.Itoa(c.Port)),
-			time.Duration(c.Interval),
-			c.DialerProxy,
-			tunnel.Tunnel,
-			c.WriteToSystem,
-		)
-	} else {
-		ntp.ReCreateNTPService("", 0, "", nil, false)
-	}
 }
 
 func updateDNS(c *config.DNS, generalIPv6 bool) {
@@ -453,66 +433,7 @@ func patchSelectGroup(proxies map[string]C.Proxy) {
 	}
 }
 
-func updateIPTables(cfg *config.Config) {
-	tproxy.CleanupTProxyIPTables()
-
-	iptables := cfg.IPTables
-	if runtime.GOOS != "linux" || !iptables.Enable {
-		return
-	}
-
-	var err error
-	defer func() {
-		if err != nil {
-			log.Errorln("[IPTABLES] setting iptables failed: %s", err.Error())
-			os.Exit(2)
-		}
-	}()
-
-	var (
-		inboundInterface = "lo"
-		bypass           = iptables.Bypass
-		tProxyPort       = cfg.General.TProxyPort
-		dnsCfg           = cfg.DNS
-		DnsRedirect      = iptables.DnsRedirect
-
-		dnsPort netip.AddrPort
-	)
-
-	if tProxyPort == 0 {
-		err = fmt.Errorf("tproxy-port must be greater than zero")
-		return
-	}
-
-	if DnsRedirect {
-		if !dnsCfg.Enable {
-			err = fmt.Errorf("DNS server must be enable")
-			return
-		}
-
-		dnsPort, err = netip.ParseAddrPort(dnsCfg.Listen)
-		if err != nil {
-			err = fmt.Errorf("DNS server must be correct")
-			return
-		}
-	}
-
-	if iptables.InboundInterface != "" {
-		inboundInterface = iptables.InboundInterface
-	}
-
-	dialer.DefaultRoutingMark.CompareAndSwap(0, 2158)
-
-	err = tproxy.SetTProxyIPTables(inboundInterface, bypass, uint16(tProxyPort), DnsRedirect, dnsPort.Port())
-	if err != nil {
-		return
-	}
-
-	log.Infoln("[IPTABLES] Setting iptables completed")
-}
-
 func Shutdown() {
-	tproxy.CleanupTProxyIPTables()
 	resolver.StoreFakePoolState()
 
 	log.Warnln("Mihomo shutting down")

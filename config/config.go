@@ -18,7 +18,6 @@ import (
 	"github.com/metacubex/mihomo/common/orderedmap"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/common/yaml"
-	"github.com/metacubex/mihomo/component/age"
 	"github.com/metacubex/mihomo/component/auth"
 	"github.com/metacubex/mihomo/component/cidr"
 	"github.com/metacubex/mihomo/component/fakeip"
@@ -101,7 +100,6 @@ type Controller struct {
 	ExternalUI                    string
 	ExternalUIURL                 string
 	ExternalUIName                string
-	ExternalDohServer             string
 	Secret                        string
 	Cors                          Cors
 }
@@ -116,24 +114,6 @@ type Experimental struct {
 	QUICGoDisableGSO bool
 	QUICGoDisableECN bool
 	IP4PEnable       bool
-}
-
-// IPTables config
-type IPTables struct {
-	Enable           bool
-	InboundInterface string
-	Bypass           []string
-	DnsRedirect      bool
-}
-
-// NTP config
-type NTP struct {
-	Enable        bool
-	Server        string
-	Port          int
-	Interval      int
-	DialerProxy   string
-	WriteToSystem bool
 }
 
 // DNS config
@@ -190,8 +170,6 @@ type Config struct {
 	General       *General
 	Controller    *Controller
 	Experimental  *Experimental
-	IPTables      *IPTables
-	NTP           *NTP
 	DNS           *DNS
 	Hosts         *trie.DomainTrie[resolver.HostValue]
 	Profile       *Profile
@@ -251,18 +229,8 @@ type RawFallbackFilter struct {
 	GeoSite   []string `yaml:"geosite" json:"geosite"`
 }
 
-type RawClashForAndroid struct {
-	AppendSystemDNS   bool   `yaml:"append-system-dns" json:"append-system-dns"`
-	UiSubtitlePattern string `yaml:"ui-subtitle-pattern" json:"ui-subtitle-pattern"`
-}
-
 type RawNTP struct {
-	Enable        bool   `yaml:"enable" json:"enable"`
-	Server        string `yaml:"server" json:"server"`
-	Port          int    `yaml:"port" json:"port"`
-	Interval      int    `yaml:"interval" json:"interval"`
-	DialerProxy   string `yaml:"dialer-proxy" json:"dialer-proxy"`
-	WriteToSystem bool   `yaml:"write-to-system" json:"write-to-system"`
+	Enable bool `yaml:"enable" json:"enable"`
 }
 
 // RawTun is kept only to detect and reject the removed TUN config.
@@ -276,10 +244,7 @@ type RawTuicServer struct {
 }
 
 type RawIPTables struct {
-	Enable           bool     `yaml:"enable" json:"enable"`
-	InboundInterface string   `yaml:"inbound-interface" json:"inbound-interface"`
-	Bypass           []string `yaml:"bypass" json:"bypass"`
-	DnsRedirect      bool     `yaml:"dns-redirect" json:"dns-redirect"`
+	Enable bool `yaml:"enable" json:"enable"`
 }
 
 type RawExperimental struct {
@@ -397,7 +362,6 @@ type RawConfig struct {
 	Sniffer       RawSniffer                `yaml:"sniffer" json:"sniffer"`
 	TLS           RawTLS                    `yaml:"tls" json:"tls"`
 
-	ClashForAndroid RawClashForAndroid `yaml:"clash-for-android" json:"clash-for-android"`
 }
 
 // Parse config
@@ -463,19 +427,6 @@ func DefaultRawConfig() *RawConfig {
 			},
 			FakeIPFilterMode: C.FilterBlackList,
 		},
-		NTP: RawNTP{
-			Enable:        false,
-			WriteToSystem: false,
-			Server:        "time.apple.com",
-			Port:          123,
-			Interval:      30,
-		},
-		IPTables: RawIPTables{
-			Enable:           false,
-			InboundInterface: "lo",
-			Bypass:           []string{},
-			DnsRedirect:      true,
-		},
 		Experimental: RawExperimental{
 			// https://github.com/quic-go/quic-go/issues/4178
 			// Quic-go currently cannot automatically fall back on platforms that do not support ecn, so this feature is turned off by default.
@@ -511,12 +462,6 @@ func DefaultRawConfig() *RawConfig {
 func UnmarshalRawConfig(buf []byte) (*RawConfig, error) {
 	// config with default value
 	rawCfg := DefaultRawConfig()
-
-	// decrypt config
-	buf, err := age.DecryptBytes(buf)
-	if err != nil {
-		return nil, fmt.Errorf("decrypt config error: %w", err)
-	}
 
 	if err := yaml.Unmarshal(buf, rawCfg); err != nil {
 		return nil, err
@@ -554,17 +499,12 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 	}
 	config.Experimental = experimental
 
-	iptables, err := parseIPTables(rawCfg)
-	if err != nil {
-		return nil, err
+	if rawCfg.IPTables.Enable {
+		return nil, errors.New("iptables auto-setup is disabled in this build (taproom-slim)")
 	}
-	config.IPTables = iptables
-
-	ntpCfg, err := parseNTP(rawCfg)
-	if err != nil {
-		return nil, err
+	if rawCfg.NTP.Enable {
+		return nil, errors.New("ntp is disabled in this build (taproom-slim)")
 	}
-	config.NTP = ntpCfg
 
 	profile, err := parseProfile(rawCfg)
 	if err != nil {
@@ -627,6 +567,10 @@ func ParseRawConfig(rawCfg *RawConfig) (*Config, error) {
 
 	if rawCfg.Tun.Enable {
 		return nil, errors.New("TUN is disabled in this build (taproom-slim)")
+	}
+
+	if rawCfg.ExternalDohServer != "" {
+		return nil, errors.New("external-doh-server is disabled in this build (taproom-slim)")
 	}
 
 	if v := strings.ToLower(rawCfg.FindProcessMode); v != "" && v != "off" {
@@ -731,7 +675,6 @@ func parseController(cfg *RawConfig) (*Controller, error) {
 		ExternalControllerPipe:        cfg.ExternalControllerPipe,
 		ExternalControllerUnix:        cfg.ExternalControllerUnix,
 		ExternalControllerTLS:         cfg.ExternalControllerTLS,
-		ExternalDohServer:             cfg.ExternalDohServer,
 		Cors: Cors{
 			AllowOrigins:        cfg.ExternalControllerCors.AllowOrigins,
 			AllowPrivateNetwork: cfg.ExternalControllerCors.AllowPrivateNetwork,
@@ -744,26 +687,6 @@ func parseExperimental(cfg *RawConfig) (*Experimental, error) {
 		QUICGoDisableGSO: cfg.Experimental.QUICGoDisableGSO,
 		QUICGoDisableECN: cfg.Experimental.QUICGoDisableECN,
 		IP4PEnable:       cfg.Experimental.IP4PEnable,
-	}, nil
-}
-
-func parseIPTables(cfg *RawConfig) (*IPTables, error) {
-	return &IPTables{
-		Enable:           cfg.IPTables.Enable,
-		InboundInterface: cfg.IPTables.InboundInterface,
-		Bypass:           cfg.IPTables.Bypass,
-		DnsRedirect:      cfg.IPTables.DnsRedirect,
-	}, nil
-}
-
-func parseNTP(cfg *RawConfig) (*NTP, error) {
-	return &NTP{
-		Enable:        cfg.NTP.Enable,
-		Server:        cfg.NTP.Server,
-		Port:          cfg.NTP.Port,
-		Interval:      cfg.NTP.Interval,
-		DialerProxy:   cfg.NTP.DialerProxy,
-		WriteToSystem: cfg.NTP.WriteToSystem,
 	}, nil
 }
 

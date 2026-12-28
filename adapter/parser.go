@@ -65,12 +65,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewVless(*vlessOption)
 	case "snell":
-		snellOption := &outbound.SnellOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, snellOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewSnell(*snellOption)
+		return nil, fmt.Errorf("snell is disabled in this build (taproom-slim)")
 	case "trojan":
 		trojanOption := &outbound.TrojanOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, trojanOption)
@@ -81,26 +76,11 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 	case "hysteria":
 		return nil, fmt.Errorf("hysteria is disabled in this build (taproom-slim)")
 	case "hysteria2":
-		hyOption := &outbound.Hysteria2Option{BasicOption: basicOption}
-		err = decoder.Decode(mapping, hyOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewHysteria2(*hyOption)
+		return nil, fmt.Errorf("hysteria2 is disabled in this build (taproom-slim)")
 	case "wireguard":
-		wgOption := &outbound.WireGuardOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, wgOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewWireGuard(*wgOption)
+		return nil, fmt.Errorf("wireguard is disabled in this build (taproom-slim)")
 	case "tuic":
-		tuicOption := &outbound.TuicOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, tuicOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewTuic(*tuicOption)
+		return nil, fmt.Errorf("tuic is disabled in this build (taproom-slim)")
 	case "shadowquic":
 		return nil, fmt.Errorf("shadowquic is disabled in this build (taproom-slim)")
 	case "gost-relay":
@@ -139,72 +119,27 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 		}
 		proxy, err = outbound.NewRematch(*rematchOption)
 	case "ssh":
-		sshOption := &outbound.SshOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, sshOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewSsh(*sshOption)
+		return nil, fmt.Errorf("ssh is disabled in this build (taproom-slim)")
 	case "mieru":
-		mieruOption := &outbound.MieruOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, mieruOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewMieru(*mieruOption)
+		return nil, fmt.Errorf("mieru is disabled in this build (taproom-slim)")
 	case "anytls":
-		anytlsOption := &outbound.AnyTLSOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, anytlsOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewAnyTLS(*anytlsOption)
+		return nil, fmt.Errorf("anytls is disabled in this build (taproom-slim)")
 	case "sudoku":
-		sudokuOption := &outbound.SudokuOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, sudokuOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewSudoku(*sudokuOption)
+		return nil, fmt.Errorf("sudoku is disabled in this build (taproom-slim)")
 	case "masque":
-		masqueOption := &outbound.MasqueOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, masqueOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewMasque(*masqueOption)
+		return nil, fmt.Errorf("masque is disabled in this build (taproom-slim)")
 	case "trusttunnel":
 		return nil, fmt.Errorf("trusttunnel is disabled in this build (taproom-slim)")
 	case "naive":
-		naiveOption := &outbound.NaiveOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, naiveOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewNaive(*naiveOption)
+		return nil, fmt.Errorf("naive is disabled in this build (taproom-slim)")
 	case "openvpn":
 		return nil, fmt.Errorf("openvpn is disabled in this build (taproom-slim)")
 	case "tailscale":
-		tailscaleOption := &outbound.TailscaleOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, tailscaleOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewTailscale(*tailscaleOption)
+		return nil, fmt.Errorf("tailscale is disabled in this build (taproom-slim)")
 	case "zerotier":
-		zeroTierOption := &outbound.ZeroTierOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, zeroTierOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewZeroTier(*zeroTierOption)
+		return nil, fmt.Errorf("zerotier is disabled in this build (taproom-slim)")
 	case "easytier":
-		easyTierOption := &outbound.EasyTierOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, easyTierOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewEasyTier(*easyTierOption)
+		return nil, fmt.Errorf("easytier is disabled in this build (taproom-slim)")
 	default:
 		return nil, fmt.Errorf("unsupport proxy type: %s", proxyType)
 	}

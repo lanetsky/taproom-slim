@@ -17,7 +17,6 @@ import (
 
 	"github.com/metacubex/mihomo/common/cmd"
 	"github.com/metacubex/mihomo/component/age"
-	"github.com/metacubex/mihomo/component/generator"
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/updater"
 	"github.com/metacubex/mihomo/config"
@@ -101,11 +100,6 @@ func main() {
 
 	if len(os.Args) > 1 && os.Args[1] == "convert-ruleset" {
 		provider.ConvertMain(os.Args[2:])
-		return
-	}
-
-	if len(os.Args) > 1 && os.Args[1] == "generate" {
-		generator.Main(os.Args[2:])
 		return
 	}
 

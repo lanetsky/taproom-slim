@@ -12,17 +12,12 @@ import (
 	N "github.com/metacubex/mihomo/common/net"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/ca"
-	"github.com/metacubex/mihomo/component/ech"
-	"github.com/metacubex/mihomo/component/proxydialer"
 	tlsC "github.com/metacubex/mihomo/component/tls"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/ntp"
 	"github.com/metacubex/mihomo/transport/gun"
-	"github.com/metacubex/mihomo/transport/jls"
 	"github.com/metacubex/mihomo/transport/mekya"
 	"github.com/metacubex/mihomo/transport/mkcp"
-	"github.com/metacubex/mihomo/transport/restls"
-	"github.com/metacubex/mihomo/transport/shadowtls"
 	mihomoVMess "github.com/metacubex/mihomo/transport/vmess"
 
 	"github.com/metacubex/http"
@@ -43,11 +38,7 @@ type Vmess struct {
 	gunClient   *gun.Client
 	mekyaClient *mekya.Client
 
-	echConfig       *ech.Config
-	shadowTLSConfig *shadowtls.Config
-	restlsConfig    *restls.Config
-	jlsConfig       *jls.Config
-	realityConfig   *tlsC.RealityConfig
+	realityConfig *tlsC.RealityConfig
 }
 
 type VmessOption struct {
@@ -68,12 +59,7 @@ type VmessOption struct {
 	Certificate         string           `proxy:"certificate,omitempty"`
 	PrivateKey          string           `proxy:"private-key,omitempty"`
 	ServerName          string           `proxy:"servername,omitempty"`
-	ECHOpts             ECHOptions       `proxy:"ech-opts,omitempty"`
-	ShadowTLSOpts       ShadowTLSOptions `proxy:"shadow-tls-opts,omitempty"`
-	RestlsOpts          RestlsOptions    `proxy:"restls-opts,omitempty"`
-	JLSOpts             JLSOptions       `proxy:"jls-opts,omitempty"`
 	RealityOpts         RealityOptions   `proxy:"reality-opts,omitempty"`
-	TLSMirrorOpts       TLSMirrorOptions `proxy:"tlsmirror-opts,omitempty"`
 	MekyaOpts           MekyaOptions     `proxy:"mekya-opts,omitempty"`
 	MKCPOpts            MKCPOptions      `proxy:"mkcp-opts,omitempty"`
 	HTTPOpts            HTTPOptions      `proxy:"http-opts,omitempty"`
@@ -184,7 +170,6 @@ func (v *Vmess) StreamConnContext(ctx context.Context, c net.Conn, metadata *C.M
 			V2rayHttpUpgrade:         v.option.WSOpts.V2rayHttpUpgrade,
 			V2rayHttpUpgradeFastOpen: v.option.WSOpts.V2rayHttpUpgradeFastOpen,
 			ClientFingerprint:        v.option.ClientFingerprint,
-			ECHConfig:                v.echConfig,
 			Headers:                  http.Header{},
 		}
 
@@ -202,44 +187,20 @@ func (v *Vmess) StreamConnContext(ctx context.Context, c net.Conn, metadata *C.M
 				serverName = host
 			}
 
-			if v.shadowTLSConfig != nil || v.restlsConfig != nil || v.jlsConfig != nil {
-				c, err = mihomoVMess.StreamTLSConn(ctx, c, &mihomoVMess.TLSConfig{
-					Host:              serverName,
-					SkipCertVerify:    v.option.SkipCertVerify,
-					NameCertVerify:    v.option.NameCertVerify,
-					FingerPrint:       v.option.Fingerprint,
-					Certificate:       v.option.Certificate,
-					PrivateKey:        v.option.PrivateKey,
-					ClientFingerprint: v.option.ClientFingerprint,
-					NextProtos:        []string{"http/1.1"},
-					ShadowTLS:         v.shadowTLSConfig,
-					Restls:            v.restlsConfig,
-					JLS:               v.jlsConfig,
-				})
-				if err != nil {
-					return nil, err
-				}
-			} else if v.option.TLSMirrorOpts.PrimaryKey != "" {
-				c, err = v.streamTLSConn(ctx, c, false)
-				if err != nil {
-					return nil, err
-				}
-			} else {
-				wsOpts.TLS = true
-				wsOpts.TLSConfig, err = ca.GetTLSConfig(ca.Option{
-					TLSConfig: &tls.Config{
-						ServerName:         serverName,
-						InsecureSkipVerify: v.option.SkipCertVerify,
-						NextProtos:         []string{"http/1.1"},
-					},
-					Fingerprint:    v.option.Fingerprint,
-					NameCertVerify: v.option.NameCertVerify,
-					Certificate:    v.option.Certificate,
-					PrivateKey:     v.option.PrivateKey,
-				})
-				if err != nil {
-					return nil, err
-				}
+			wsOpts.TLS = true
+			wsOpts.TLSConfig, err = ca.GetTLSConfig(ca.Option{
+				TLSConfig: &tls.Config{
+					ServerName:         serverName,
+					InsecureSkipVerify: v.option.SkipCertVerify,
+					NextProtos:         []string{"http/1.1"},
+				},
+				Fingerprint:    v.option.Fingerprint,
+				NameCertVerify: v.option.NameCertVerify,
+				Certificate:    v.option.Certificate,
+				PrivateKey:     v.option.PrivateKey,
+			})
+			if err != nil {
+				return nil, err
 			}
 		}
 		c, err = mihomoVMess.StreamWebsocketConn(ctx, c, wsOpts)
@@ -355,14 +316,8 @@ func (v *Vmess) streamTLSConn(ctx context.Context, conn net.Conn, isH2 bool) (ne
 			Certificate:       v.option.Certificate,
 			PrivateKey:        v.option.PrivateKey,
 			ClientFingerprint: v.option.ClientFingerprint,
-			ECH:               v.echConfig,
-			ShadowTLS:         v.shadowTLSConfig,
-			Restls:            v.restlsConfig,
-			JLS:               v.jlsConfig,
 			Reality:           v.realityConfig,
 			NextProtos:        v.option.ALPN,
-			TLSMirror:         v.option.TLSMirrorOpts.Build(),
-			TLSMirrorDialer:   proxydialer.New(v, false).DialContext,
 		}
 
 		if isH2 {
@@ -516,57 +471,12 @@ func NewVmess(option VmessOption) (*Vmess, error) {
 	}
 	v.dialer = option.NewDialer(v.DialOptions())
 
-	v.echConfig, err = v.option.ECHOpts.Parse()
-	if err != nil {
-		return nil, err
-	}
-	v.shadowTLSConfig, err = option.ShadowTLSOpts.Parse()
-	if err != nil {
-		return nil, err
-	}
-	v.restlsConfig, err = option.RestlsOpts.Parse(option.ServerName, option.ClientFingerprint)
-	if err != nil {
-		return nil, err
-	}
-	v.jlsConfig, err = option.JLSOpts.Parse()
-	if err != nil {
-		return nil, err
-	}
 	v.realityConfig, err = v.option.RealityOpts.Parse()
 	if err != nil {
 		return nil, err
 	}
-	securityModes := make([]string, 0, 5)
-	if v.shadowTLSConfig != nil {
-		securityModes = append(securityModes, "ShadowTLS")
-	}
-	if v.restlsConfig != nil {
-		securityModes = append(securityModes, "Restls")
-	}
-	if v.jlsConfig != nil {
-		securityModes = append(securityModes, "JLS")
-	}
-	if v.realityConfig != nil {
-		securityModes = append(securityModes, "REALITY")
-	}
-	if option.TLSMirrorOpts.PrimaryKey != "" {
-		securityModes = append(securityModes, "TLSMirror")
-	}
-	if len(securityModes) > 1 {
-		return nil, errors.New("security modes are mutually exclusive: " + strings.Join(securityModes, ", "))
-	}
-	securityMode := ""
-	if len(securityModes) == 1 {
-		securityMode = securityModes[0]
-	}
-	if securityMode != "" && !option.TLS {
-		return nil, fmt.Errorf("%s requires TLS", securityMode)
-	}
-	if option.Network == "mkcp" || option.Network == "kcp" {
-		switch securityMode {
-		case "ShadowTLS", "Restls", "JLS":
-			return nil, fmt.Errorf("%s only supports TCP transports", securityMode)
-		}
+	if v.realityConfig != nil && !option.TLS {
+		return nil, fmt.Errorf("REALITY requires TLS")
 	}
 
 	switch option.Network {
@@ -626,13 +536,7 @@ func NewVmess(option VmessOption) (*Vmess, error) {
 				PrivateKey:        option.PrivateKey,
 				ClientFingerprint: option.ClientFingerprint,
 				NextProtos:        []string{"h2"},
-				ECH:               v.echConfig,
-				ShadowTLS:         v.shadowTLSConfig,
-				Restls:            v.restlsConfig,
-				JLS:               v.jlsConfig,
 				Reality:           v.realityConfig,
-				TLSMirror:         option.TLSMirrorOpts.Build(),
-				TLSMirrorDialer:   proxydialer.New(v, false).DialContext,
 			}
 			if option.ServerName == "" {
 				host, _, _ := net.SplitHostPort(v.addr)

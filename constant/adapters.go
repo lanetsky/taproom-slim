@@ -32,24 +32,11 @@ const (
 	LoadBalance
 
 	Shadowsocks
-	Snell
 	Socks5
 	Http
 	Vmess
 	Vless
 	Trojan
-	Hysteria2
-	WireGuard
-	Tuic
-	Ssh
-	Mieru
-	AnyTLS
-	Sudoku
-	Masque
-	Naive
-	Tailscale
-	ZeroTier
-	EasyTier
 	GostRelay
 )
 
@@ -192,8 +179,6 @@ func (at AdapterType) String() string {
 		return "Dns"
 	case Shadowsocks:
 		return "Shadowsocks"
-	case Snell:
-		return "Snell"
 	case Socks5:
 		return "Socks5"
 	case Http:
@@ -204,30 +189,6 @@ func (at AdapterType) String() string {
 		return "Vless"
 	case Trojan:
 		return "Trojan"
-	case Hysteria2:
-		return "Hysteria2"
-	case WireGuard:
-		return "WireGuard"
-	case Tuic:
-		return "Tuic"
-	case Ssh:
-		return "Ssh"
-	case Mieru:
-		return "Mieru"
-	case AnyTLS:
-		return "AnyTLS"
-	case Sudoku:
-		return "Sudoku"
-	case Masque:
-		return "Masque"
-	case Naive:
-		return "Naive"
-	case Tailscale:
-		return "Tailscale"
-	case ZeroTier:
-		return "ZeroTier"
-	case EasyTier:
-		return "EasyTier"
 	case GostRelay:
 		return "GostRelay"
 	case Relay:

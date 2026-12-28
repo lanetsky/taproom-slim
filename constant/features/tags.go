@@ -7,18 +7,6 @@ func Tags() (tags []string) {
 	if WithLowMemory {
 		tags = append(tags, "with_low_memory")
 	}
-	if NoNaive {
-		tags = append(tags, "no_naive")
-	}
-	if NoTailscale {
-		tags = append(tags, "no_tailscale")
-	}
-	if NoZeroTier {
-		tags = append(tags, "no_zerotier")
-	}
-	if NoEasyTier {
-		tags = append(tags, "no_easytier")
-	}
 	if WithGVisor {
 		tags = append(tags, "with_gvisor")
 	}

@@ -3,6 +3,7 @@ package inbound_test
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
@@ -24,7 +25,6 @@ import (
 	"github.com/metacubex/mihomo/component/ca"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/ech"
-	"github.com/metacubex/mihomo/component/generator"
 	C "github.com/metacubex/mihomo/constant"
 
 	"github.com/metacubex/chi"
@@ -53,7 +53,7 @@ var winGo120 = runtime.GOOS == "windows" && strings.HasPrefix(runtime.Version(),
 
 func init() {
 	rand.Read(httpData)
-	privateKey, err := generator.GenX25519PrivateKey()
+	privateKey, err := ecdh.X25519().GenerateKey(rand.Reader)
 	if err != nil {
 		panic(err)
 	}

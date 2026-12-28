@@ -25,16 +25,9 @@ const (
 	InUser
 	InName
 	InType
-	ProcessName
-	ProcessPath
-	ProcessNameRegex
-	ProcessPathRegex
-	ProcessNameWildcard
-	ProcessPathWildcard
 	RematchName
 	RuleSet
 	Network
-	Uid
 	SubRules
 	MATCH
 	AND
@@ -86,18 +79,6 @@ func (rt RuleType) String() string {
 		return "InName"
 	case InType:
 		return "InType"
-	case ProcessName:
-		return "ProcessName"
-	case ProcessPath:
-		return "ProcessPath"
-	case ProcessNameRegex:
-		return "ProcessNameRegex"
-	case ProcessPathRegex:
-		return "ProcessPathRegex"
-	case ProcessNameWildcard:
-		return "ProcessNameWildcard"
-	case ProcessPathWildcard:
-		return "ProcessPathWildcard"
 	case RematchName:
 		return "RematchName"
 	case MATCH:
@@ -108,8 +89,6 @@ func (rt RuleType) String() string {
 		return "Network"
 	case DSCP:
 		return "DSCP"
-	case Uid:
-		return "Uid"
 	case SubRules:
 		return "SubRules"
 	case AND:
@@ -154,7 +133,6 @@ type RuleWrapper interface {
 
 type RuleMatchHelper struct {
 	ResolveIP     func()
-	FindProcess   func()
 	CheckPassRule func(adapterName string) bool
 }
 

@@ -165,9 +165,6 @@ type Metadata struct {
 	RematchName  string     `json:"rematchName"`
 	Host         string     `json:"host"`
 	DNSMode      DNSMode    `json:"dnsMode"`
-	Uid          uint32     `json:"uid"`
-	Process      string     `json:"process"`
-	ProcessPath  string     `json:"processPath"`
 	SpecialProxy string     `json:"specialProxy"`
 	SpecialRules string     `json:"specialRules"`
 	RemoteDst    string     `json:"remoteDestination"`
@@ -195,17 +192,7 @@ func (m *Metadata) SourceDetail() string {
 	if m.Type == INNER {
 		return fmt.Sprintf("%s", MihomoName)
 	}
-
-	switch {
-	case m.Process != "" && m.Uid != 0:
-		return fmt.Sprintf("%s(%s, uid=%d)", m.SourceAddress(), m.Process, m.Uid)
-	case m.Uid != 0:
-		return fmt.Sprintf("%s(uid=%d)", m.SourceAddress(), m.Uid)
-	case m.Process != "":
-		return fmt.Sprintf("%s(%s)", m.SourceAddress(), m.Process)
-	default:
-		return fmt.Sprintf("%s", m.SourceAddress())
-	}
+	return fmt.Sprintf("%s", m.SourceAddress())
 }
 
 func (m *Metadata) SourceValid() bool {

@@ -107,7 +107,6 @@ func (c *innerUDPPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	udpPacket := &innerUDPPacket{conn: c, data: data}
 	packet, metadata := inbound.NewPacket(target, udpPacket, C.INNER)
 	metadata.DNSMode = C.DNSNormal
-	metadata.Process = C.MihomoName
 	metadata.SpecialProxy = c.proxy
 	c.tunnel.HandleUDPPacket(packet, metadata)
 	return len(p), nil

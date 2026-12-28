@@ -166,7 +166,6 @@ func GetGeneral() *config.General {
 		GeodataLoader:     geodata.LoaderName(),
 		GeositeMatcher:    geodata.SiteMatcherName(),
 		TCPConcurrent:     dialer.GetTcpConcurrent(),
-		FindProcessMode:   tunnel.FindProcessMode(),
 		Sniffing:          tunnel.IsSniffing(),
 		GlobalUA:          mihomoHttp.UA(),
 		ETagSupport:       resource.ETag(),
@@ -381,7 +380,6 @@ func temporaryUpdateGeneral(general *config.General) func() {
 
 func updateGeneral(general *config.General, logging bool) {
 	tunnel.SetMode(general.Mode)
-	tunnel.SetFindProcessMode(general.FindProcessMode)
 	resolver.DisableIPv6 = !general.IPv6
 
 	dialer.SetTcpConcurrent(general.TCPConcurrent)

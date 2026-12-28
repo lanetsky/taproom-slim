@@ -17,6 +17,7 @@ import (
 	"github.com/metacubex/mihomo/component/resource"
 	C "github.com/metacubex/mihomo/constant"
 	P "github.com/metacubex/mihomo/constant/provider"
+	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel/statistic"
 
 	"github.com/dlclark/regexp2"
@@ -384,6 +385,7 @@ func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilt
 
 		proxies := []C.Proxy{}
 		proxiesSet := map[string]struct{}{}
+		skipped := 0
 		for _, filterReg := range filterRegs {
 		LOOP1:
 			for idx, mapping := range schema.Proxies {
@@ -437,6 +439,11 @@ func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilt
 
 				proxy, err := adapter.ParseProxy(mapping, adapter.WithTunnelForAPI(tunnel), adapter.WithProviderName(pdName))
 				if err != nil {
+					if strings.Contains(err.Error(), "is disabled in this build (taproom-slim)") {
+						log.Warnln("[Provider] %s: skip proxy %s: %s", pdName, name, err.Error())
+						skipped++
+						continue
+					}
 					return nil, fmt.Errorf("proxy %d error: %w", idx, err)
 				}
 
@@ -448,6 +455,9 @@ func NewProxiesParser(pdName string, tunnel C.Tunnel, filter string, excludeFilt
 		if len(proxies) == 0 {
 			if len(filter) > 0 {
 				return nil, errors.New("doesn't match any proxy, please check your filter")
+			}
+			if skipped > 0 {
+				return nil, errors.New("all proxies are disabled in this build (taproom-slim)")
 			}
 			return nil, errors.New("file doesn't have any proxy")
 		}

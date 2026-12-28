@@ -16,8 +16,6 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/ntp"
 	"github.com/metacubex/mihomo/transport/gun"
-	"github.com/metacubex/mihomo/transport/mekya"
-	"github.com/metacubex/mihomo/transport/mkcp"
 	mihomoVMess "github.com/metacubex/mihomo/transport/vmess"
 
 	"github.com/metacubex/http"
@@ -36,7 +34,6 @@ type Vmess struct {
 
 	// for gun mux
 	gunClient   *gun.Client
-	mekyaClient *mekya.Client
 
 	realityConfig *tlsC.RealityConfig
 }
@@ -60,8 +57,6 @@ type VmessOption struct {
 	PrivateKey          string           `proxy:"private-key,omitempty"`
 	ServerName          string           `proxy:"servername,omitempty"`
 	RealityOpts         RealityOptions   `proxy:"reality-opts,omitempty"`
-	MekyaOpts           MekyaOptions     `proxy:"mekya-opts,omitempty"`
-	MKCPOpts            MKCPOptions      `proxy:"mkcp-opts,omitempty"`
 	HTTPOpts            HTTPOptions      `proxy:"http-opts,omitempty"`
 	HTTP2Opts           HTTP2Options     `proxy:"h2-opts,omitempty"`
 	GrpcOpts            GrpcOptions      `proxy:"grpc-opts,omitempty"`
@@ -72,60 +67,6 @@ type VmessOption struct {
 	GlobalPadding       bool             `proxy:"global-padding,omitempty"`
 	AuthenticatedLength bool             `proxy:"authenticated-length,omitempty"`
 	ClientFingerprint   string           `proxy:"client-fingerprint,omitempty"`
-}
-
-type MKCPOptions struct {
-	MTU              uint32 `proxy:"mtu,omitempty"`
-	TTI              uint32 `proxy:"tti,omitempty"`
-	UplinkCapacity   uint32 `proxy:"uplink-capacity,omitempty"`
-	DownlinkCapacity uint32 `proxy:"downlink-capacity,omitempty"`
-	Congestion       bool   `proxy:"congestion,omitempty"`
-	WriteBuffer      uint32 `proxy:"write-buffer,omitempty"`
-	ReadBuffer       uint32 `proxy:"read-buffer,omitempty"`
-	Seed             string `proxy:"seed,omitempty"`
-	Header           string `proxy:"header,omitempty"`
-}
-
-func (o MKCPOptions) Build() mkcp.Config {
-	return mkcp.Config{
-		MTU:              o.MTU,
-		TTI:              o.TTI,
-		UplinkCapacity:   o.UplinkCapacity,
-		DownlinkCapacity: o.DownlinkCapacity,
-		Congestion:       o.Congestion,
-		WriteBuffer:      o.WriteBuffer,
-		ReadBuffer:       o.ReadBuffer,
-		Seed:             o.Seed,
-		Header:           o.Header,
-	}
-}
-
-type MekyaOptions struct {
-	URL                            string      `proxy:"url,omitempty"`
-	H2PoolSize                     int         `proxy:"h2-pool-size,omitempty"`
-	MaxWriteDelay                  int         `proxy:"max-write-delay,omitempty"`
-	MaxRequestSize                 int         `proxy:"max-request-size,omitempty"`
-	PollingIntervalInitial         int         `proxy:"polling-interval-initial,omitempty"`
-	MaxWriteSize                   int         `proxy:"max-write-size,omitempty"`
-	MaxWriteDurationMs             int         `proxy:"max-write-duration-ms,omitempty"`
-	MaxSimultaneousWriteConnection int         `proxy:"max-simultaneous-write-connection,omitempty"`
-	PacketWritingBuffer            int         `proxy:"packet-writing-buffer,omitempty"`
-	KCP                            MKCPOptions `proxy:"kcp,omitempty"`
-}
-
-func (o MekyaOptions) Build() mekya.Config {
-	return mekya.Config{
-		KCP:                            o.KCP.Build(),
-		URL:                            o.URL,
-		H2PoolSize:                     o.H2PoolSize,
-		MaxWriteDelay:                  o.MaxWriteDelay,
-		MaxRequestSize:                 o.MaxRequestSize,
-		PollingIntervalInitial:         o.PollingIntervalInitial,
-		MaxWriteSize:                   o.MaxWriteSize,
-		MaxWriteDurationMs:             o.MaxWriteDurationMs,
-		MaxSimultaneousWriteConnection: o.MaxSimultaneousWriteConnection,
-		PacketWritingBuffer:            o.PacketWritingBuffer,
-	}
 }
 
 type HTTPOptions struct {
@@ -234,8 +175,6 @@ func (v *Vmess) StreamConnContext(ctx context.Context, c net.Conn, metadata *C.M
 		c, err = mihomoVMess.StreamH2Conn(ctx, c, h2Opts)
 	case "grpc":
 		break // already handle in dialContext
-	case "mekya":
-		break // already handle in dialContext
 	default:
 		// default tcp network
 		// handle TLS
@@ -338,25 +277,10 @@ func (v *Vmess) dialContext(ctx context.Context) (c net.Conn, err error) {
 	switch v.option.Network {
 	case "grpc": // gun transport
 		return v.gunClient.Dial()
-	case "mekya":
-		return v.mekyaClient.Dial(ctx)
-	case "mkcp", "kcp":
-		var raw net.Conn
-		raw, err = v.dialer.DialContext(ctx, "udp", v.addr)
-		if err != nil {
-			return nil, err
-		}
-		c, err = mkcp.Dial(ctx, raw, v.option.MKCPOpts.Build())
-		if err != nil {
-			_ = raw.Close()
-			return nil, err
-		}
-		return c, nil
 	default:
 	}
 	return v.dialer.DialContext(ctx, "tcp", v.addr)
 }
-
 // DialContext implements C.ProxyAdapter
 func (v *Vmess) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
 	c, err := v.dialContext(ctx)
@@ -411,11 +335,6 @@ func (v *Vmess) Close() error {
 	var errs []error
 	if v.gunClient != nil {
 		if err := v.gunClient.Close(); err != nil {
-			errs = append(errs, err)
-		}
-	}
-	if v.mekyaClient != nil {
-		if err := v.mekyaClient.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -478,34 +397,15 @@ func NewVmess(option VmessOption) (*Vmess, error) {
 	if v.realityConfig != nil && !option.TLS {
 		return nil, fmt.Errorf("REALITY requires TLS")
 	}
+	switch option.Network {
+	case "mekya", "mkcp", "kcp":
+		return nil, fmt.Errorf("vmess network %s is disabled in this build (taproom-slim)", option.Network)
+	}
 
 	switch option.Network {
 	case "h2":
 		if len(option.HTTP2Opts.Host) == 0 {
 			option.HTTP2Opts.Host = append(option.HTTP2Opts.Host, "www.example.com")
-		}
-	case "mekya":
-		if len(v.option.ALPN) == 0 {
-			v.option.ALPN = []string{"h2", "http/1.1"}
-		}
-		cfg := option.MekyaOpts.Build()
-		if cfg.URL == "" {
-			cfg.URL = "https://" + v.addr
-		}
-		v.mekyaClient, err = mekya.NewClient(context.Background(), func(ctx context.Context) (net.Conn, error) {
-			rawConn, err := v.dialer.DialContext(ctx, "tcp", v.addr)
-			if err != nil {
-				return nil, err
-			}
-			conn, err := v.streamTLSConn(ctx, rawConn, false)
-			if err != nil {
-				_ = rawConn.Close()
-				return nil, err
-			}
-			return conn, nil
-		}, cfg)
-		if err != nil {
-			return nil, err
 		}
 	case "grpc":
 		dialFn := func(ctx context.Context, network, addr string) (net.Conn, error) {

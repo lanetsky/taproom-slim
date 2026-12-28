@@ -37,7 +37,6 @@ const (
 	Vmess
 	Vless
 	Trojan
-	GostRelay
 )
 
 const (
@@ -189,8 +188,6 @@ func (at AdapterType) String() string {
 		return "Vless"
 	case Trojan:
 		return "Trojan"
-	case GostRelay:
-		return "GostRelay"
 	case Relay:
 		return "Relay"
 	case Selector:

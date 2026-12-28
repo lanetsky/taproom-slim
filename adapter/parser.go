@@ -84,12 +84,7 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 	case "shadowquic":
 		return nil, fmt.Errorf("shadowquic is disabled in this build (taproom-slim)")
 	case "gost-relay":
-		relayOption := &outbound.GostRelayOption{BasicOption: basicOption}
-		err = decoder.Decode(mapping, relayOption)
-		if err != nil {
-			break
-		}
-		proxy, err = outbound.NewGostRelay(*relayOption)
+		return nil, fmt.Errorf("gost-relay is disabled in this build (taproom-slim)")
 	case "direct":
 		directOption := &outbound.DirectOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, directOption)

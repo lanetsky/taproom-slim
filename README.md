@@ -141,6 +141,8 @@ This is a full source fork: code is physically removed from the tree, no patch l
 
 - Go 1.26, `CGO_ENABLED=0`, `GOOS=linux`, `GOARCH=arm64`, **без build-тегов**.
 - CI: `.github/workflows/build.yml`, триггер — тег `v*-taproom` (и `workflow_dispatch`).
+  Если push тега не запустил workflow (некоторые токены/боты не триггерят `push`-события), запустите вручную:
+  `gh workflow run build.yml --ref refs/tags/v1.19.36-taproom` (или `workflow_dispatch` в API на ref тега) — шаги сборки и релиза выполнятся по `GITHUB_REF_NAME`.
 - Релизный тег: `v1.19.36-taproom`; ассет: `mihomo-linux-arm64-v1.19.36.gz`, `checksums.txt`,
   `taproom-slim-source.tar.gz` (архив исходников тега, GPL-3.0).
 - Локально:

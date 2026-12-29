@@ -100,6 +100,7 @@ func ApplyConfig(cfg *config.Config, force bool) {
 	updateGeneral(cfg.General, true)
 	updateDNS(cfg.DNS, cfg.General.IPv6)
 	updateListeners(cfg.General, cfg.Listeners, force)
+	updateTun(cfg.General) // tun should not care "force"
 	updateTunnels(cfg.Tunnels)
 
 	tunnel.OnInnerLoading()
@@ -133,6 +134,7 @@ func GetGeneral() *config.General {
 			RedirPort:         ports.RedirPort,
 			TProxyPort:        ports.TProxyPort,
 			MixedPort:         ports.MixedPort,
+			Tun:               listener.GetTunConf(),
 			Authentication:    authenticator,
 			SkipAuthPrefixes:  inbound.SkipAuthPrefixes(),
 			LanAllowedIPs:     inbound.AllowedIPs(),
@@ -190,6 +192,10 @@ func updateListeners(general *config.General, listeners map[string]C.InboundList
 	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
 	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
 	listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
+}
+
+func updateTun(general *config.General) {
+	listener.ReCreateTun(general.Tun, tunnel.Tunnel)
 }
 
 func updateExperimental(c *config.Experimental) {
@@ -434,6 +440,7 @@ func patchSelectGroup(proxies map[string]C.Proxy) {
 }
 
 func Shutdown() {
+	listener.Cleanup()
 	resolver.StoreFakePoolState()
 
 	log.Warnln("Mihomo shutting down")

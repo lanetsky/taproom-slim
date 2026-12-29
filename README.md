@@ -10,15 +10,18 @@ This is a full source fork: code is physically removed from the tree, no patch l
 
 ## Что вырезано
 
-### TUN
+### gVisor (TUN)
 
-- `listener/sing_tun/`, `listener/inbound/tun.go`, `listener/config/tun.go`, `constant/tun.go`.
-- Убраны `ReCreateTun`, `GetTunConf`, `updateTun`, `tunSchema`, `LastTunConf` и т.п.
-- Зависимость `github.com/metacubex/sing-tun` удалена; gVisor в сборку не попадает.
-- `tun.enable: true` в конфиге → ошибка `TUN is disabled in this build (taproom-slim)`.
-  `tun.enable: false` (например, старый профиль) → игнорируется.
-- `listeners: [{type: tun}]` → ошибка `tun inbound is disabled in this build (taproom-slim)`.
-- `PATCH /configs` с `tun.enable: true` → HTTP 400 с той же ошибкой.
+- TUN оставлен (`listener/sing_tun/`, `listener/inbound/tun.go`, `listener/config/tun.go`, `constant/tun.go`,
+  `github.com/metacubex/sing-tun`), но доступны только стеки **`mips`** (по умолчанию) и **`system`**.
+- gVisor вырезан: удалены `constant/features/with_gvisor.go`, `constant/features/with_gvisor_stub.go`,
+  тег `with_gvisor` в `features.Tags()`, `-tags with_gvisor` в `Makefile`/`flake.nix`, опция `processors-per-channel`
+  (gvisor-only) в конфиге, inbound и API.
+- `stack: gvisor` и `stack: mixed` (mixed тоже требует gVisor) → ошибка
+  `tun stack gvisor is disabled in this build (taproom-slim)` / `tun stack mixed is disabled in this build (taproom-slim)`.
+- `github.com/metacubex/gvisor` остаётся в `go.mod` только как `// indirect` (требование `go.mod` sing-tun),
+  в бинарь не линкуется: сборка без тега `with_gvisor` использует заглушку `sing-tun`, gVisor-файлы не компилируются.
+- Android package resolver в `listener/sing_tun/server_android.go` удалён вместе с `component/process`.
 
 ### Outbound-протоколы
 
@@ -65,30 +68,30 @@ This is a full source fork: code is physically removed from the tree, no patch l
 ### Устаревшие транспорты
 
 Удалены целиком: `transport/{hysteria,openvpn,shadowquic,trusttunnel,ssr,tuic,snell,sudoku,jls,masque,restls,tlsmirror,anytls,shadowtls,mkcp,mekya,kcptun,simple-obfs,v2ray-plugin,gost}`,
-а также `listener/shadowtls/` и т.п. Удалены зависимости `kcp-go`, `sing-quic`, `sing-wireguard`, `mipstack`,
+а также `listener/shadowtls/` и т.п. Удалены зависимости `kcp-go`, `sing-quic`, `sing-wireguard`,
 `wireguard-go` (в linux-сборке), `amneziawg-go`, `metacubex/ssh`, `mieru`, `jls-tls`, `jls-quic-go`,
 `restls-client-go`, `sevenzip`, `metacubex/age`, `metacubex/yq`, `naiveproxy-go`, `easytier-go`, `wazero`,
-`tailscale`, `zerotier-go`, `coreos/go-iptables`, `gopacket`, `mdlayher/netlink` и др.
+`tailscale`, `zerotier-go`, `coreos/go-iptables`, `gopacket` и др.
 
 Из `transport/tuic/` оставлен только `common/dial.go` — он используется VLESS **xhttp HTTP/3**.
 
 ### Inbound-серверы
 
-Оставлены **только**: `http`, `socks`, `mixed`, `redir`, `tproxy`, `tunnel`.
+Оставлены **только**: `http`, `socks`, `mixed`, `redir`, `tproxy`, `tunnel`, `tun` (стеки `mips`/`system`).
 
 Удалены все остальные `listener/*` и `listener/inbound/*`: `sing_vless`, `sing_vmess`, `sing_shadowsocks`,
 `sing_hysteria2`, `shadowsocks`, `snell`, `vmess`, `vless`, `trojan`, `hysteria2`, `hysteria2-realm`, `tuic`,
 `shadowquic`, `anytls`, `mieru`, `sudoku`, `trusttunnel`, `naive`, `shadowtls`, `jls`, `restls`, `tlsmirror`,
 `kcptun`, `mkcp`, `mekya`, `reality` (как отдельный тип; сам `listener/reality` для auth HTTP/SOCKS/Mixed оставлен).
 
-Убраны `ReCreateShadowSocks`, `ReCreateVmess`, `ReCreateTuic`, `ReCreateTun`, поля `ss-config`, `vmess-config`,
+Убраны `ReCreateShadowSocks`, `ReCreateVmess`, `ReCreateTuic`, поля `ss-config`, `vmess-config`,
 `tuic-server` и их схемы в API. Любой удалённый тип в `listeners:` → ошибка
 `<type> inbound is disabled in this build (taproom-slim)`, те же ключи верхнего уровня → ошибка
 `<key> is disabled in this build (taproom-slim)`.
 
 ### Process matching
 
-- Удалены `component/process/`, `rules/common/process.go`, `rules/common/uid.go`, `mdlayher/netlink`.
+- Удалены `component/process/`, `rules/common/process.go`, `rules/common/uid.go`.
 - Правила `PROCESS-NAME`, `PROCESS-PATH`, `PROCESS-NAME-REGEX`, `PROCESS-PATH-REGEX`,
   `PROCESS-NAME-WILDCARD`, `PROCESS-PATH-WILDCARD`, `UID` → ошибка
   `<RULE> rule is disabled in this build (taproom-slim)`.
@@ -114,6 +117,7 @@ This is a full source fork: code is physically removed from the tree, no patch l
 
 ## Что оставлено намеренно
 
+- **TUN** (`tun:` и `listeners: [{type: tun}]`) со стеками `mips` и `system`; gVisor-стек вырезан.
 - **Sniffer** целиком: `component/sniffer/`, секция `sniffer:`, хуки в `tunnel.go`/`executor.go`.
 - **`sub-rules`** и адаптер **`rematch`** (`rules/logic`, `adapter/outbound/rematch.go`).
 - **xhttp** (`transport/xhttp`, VLESS `network: xhttp`, включая HTTP/3).

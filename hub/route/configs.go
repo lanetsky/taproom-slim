@@ -12,6 +12,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/listener"
+	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
 
@@ -54,7 +55,56 @@ type configSchema struct {
 }
 
 type tunSchema struct {
-	Enable bool `yaml:"enable" json:"enable"`
+	Enable              bool        `yaml:"enable" json:"enable"`
+	Device              *string     `yaml:"device" json:"device"`
+	Stack               *C.TUNStack `yaml:"stack" json:"stack"`
+	DNSMode             *string     `yaml:"dns-mode" json:"dns-mode,omitempty"`
+	DNSHijack           *[]string   `yaml:"dns-hijack" json:"dns-hijack"`
+	AutoRoute           *bool       `yaml:"auto-route" json:"auto-route"`
+	AutoDetectInterface *bool       `yaml:"auto-detect-interface" json:"auto-detect-interface"`
+
+	MTU        *uint32 `yaml:"mtu" json:"mtu,omitempty"`
+	GSO        *bool   `yaml:"gso" json:"gso,omitempty"`
+	GSOMaxSize *uint32 `yaml:"gso-max-size" json:"gso-max-size,omitempty"`
+	//Inet4Address           *[]netip.Prefix `yaml:"inet4-address" json:"inet4-address,omitempty"`
+	Inet6Address                          *[]netip.Prefix `yaml:"inet6-address" json:"inet6-address,omitempty"`
+	IPRoute2TableIndex                    *int            `yaml:"iproute2-table-index" json:"iproute2-table-index,omitempty"`
+	IPRoute2RuleIndex                     *int            `yaml:"iproute2-rule-index" json:"iproute2-rule-index,omitempty"`
+	AutoRedirect                          *bool           `yaml:"auto-redirect" json:"auto-redirect,omitempty"`
+	AutoRedirectInputMark                 *uint32         `yaml:"auto-redirect-input-mark" json:"auto-redirect-input-mark,omitempty"`
+	AutoRedirectOutputMark                *uint32         `yaml:"auto-redirect-output-mark" json:"auto-redirect-output-mark,omitempty"`
+	AutoRedirectIPRoute2FallbackRuleIndex *int            `yaml:"auto-redirect-iproute2-fallback-rule-index" json:"auto-redirect-iproute2-fallback-rule-index,omitempty"`
+	LoopbackAddress                       *[]netip.Addr   `yaml:"loopback-address" json:"loopback-address,omitempty"`
+	StrictRoute                           *bool           `yaml:"strict-route" json:"strict-route,omitempty"`
+	RouteAddress                          *[]netip.Prefix `yaml:"route-address" json:"route-address,omitempty"`
+	RouteAddressSet                       *[]string       `yaml:"route-address-set" json:"route-address-set,omitempty"`
+	RouteExcludeAddress                   *[]netip.Prefix `yaml:"route-exclude-address" json:"route-exclude-address,omitempty"`
+	RouteExcludeAddressSet                *[]string       `yaml:"route-exclude-address-set" json:"route-exclude-address-set,omitempty"`
+	IncludeInterface                      *[]string       `yaml:"include-interface" json:"include-interface,omitempty"`
+	ExcludeInterface                      *[]string       `yaml:"exclude-interface" json:"exclude-interface,omitempty"`
+	IncludeUID                            *[]uint32       `yaml:"include-uid" json:"include-uid,omitempty"`
+	IncludeUIDRange                       *[]string       `yaml:"include-uid-range" json:"include-uid-range,omitempty"`
+	ExcludeUID                            *[]uint32       `yaml:"exclude-uid" json:"exclude-uid,omitempty"`
+	ExcludeUIDRange                       *[]string       `yaml:"exclude-uid-range" json:"exclude-uid-range,omitempty"`
+	IncludeAndroidUser                    *[]int          `yaml:"include-android-user" json:"include-android-user,omitempty"`
+	IncludePackage                        *[]string       `yaml:"include-package" json:"include-package,omitempty"`
+	ExcludePackage                        *[]string       `yaml:"exclude-package" json:"exclude-package,omitempty"`
+	IncludeMACAddress                     *[]string       `yaml:"include-mac-address" json:"include-mac-address,omitempty"`
+	ExcludeMACAddress                     *[]string       `yaml:"exclude-mac-address" json:"exclude-mac-address,omitempty"`
+	EndpointIndependentNat                *bool           `yaml:"endpoint-independent-nat" json:"endpoint-independent-nat,omitempty"`
+	UDPTimeout                            *int64          `yaml:"udp-timeout" json:"udp-timeout,omitempty"`
+	ICMPTimeout                           *int64          `yaml:"icmp-timeout" json:"icmp-timeout,omitempty"`
+	CongestionController                  *string         `yaml:"congestion-controller" json:"congestion-controller,omitempty"`
+	FileDescriptor                        *int            `yaml:"file-descriptor" json:"file-descriptor"`
+
+	Inet4RouteAddress        *[]netip.Prefix `yaml:"inet4-route-address" json:"inet4-route-address,omitempty"`
+	Inet6RouteAddress        *[]netip.Prefix `yaml:"inet6-route-address" json:"inet6-route-address,omitempty"`
+	Inet4RouteExcludeAddress *[]netip.Prefix `yaml:"inet4-route-exclude-address" json:"inet4-route-exclude-address,omitempty"`
+	Inet6RouteExcludeAddress *[]netip.Prefix `yaml:"inet6-route-exclude-address" json:"inet6-route-exclude-address,omitempty"`
+
+	// darwin special config
+	RecvMsgX *bool `yaml:"recvmsgx" json:"recvmsgx,omitempty"`
+	SendMsgX *bool `yaml:"sendmsgx" json:"sendmsgx,omitempty"`
 }
 
 func getConfigs(w http.ResponseWriter, r *http.Request) {
@@ -69,17 +119,153 @@ func pointerOrDefault[T any](p *T, def T) T {
 	return def
 }
 
+func pointerOrDefaultTun(p *tunSchema, def LC.Tun) LC.Tun {
+	if p != nil {
+		def.Enable = p.Enable
+		if p.Device != nil {
+			def.Device = *p.Device
+		}
+		if p.Stack != nil {
+			def.Stack = *p.Stack
+		}
+		if p.DNSMode != nil {
+			def.DNSMode = *p.DNSMode
+		}
+		if p.DNSHijack != nil {
+			def.DNSHijack = *p.DNSHijack
+		}
+		if p.AutoRoute != nil {
+			def.AutoRoute = *p.AutoRoute
+		}
+		if p.AutoDetectInterface != nil {
+			def.AutoDetectInterface = *p.AutoDetectInterface
+		}
+		if p.MTU != nil {
+			def.MTU = *p.MTU
+		}
+		if p.GSO != nil {
+			def.GSO = *p.GSO
+		}
+		if p.GSOMaxSize != nil {
+			def.GSOMaxSize = *p.GSOMaxSize
+		}
+		//if p.Inet4Address != nil {
+		//	def.Inet4Address = *p.Inet4Address
+		//}
+		if p.Inet6Address != nil {
+			def.Inet6Address = *p.Inet6Address
+		}
+		if p.IPRoute2TableIndex != nil {
+			def.IPRoute2TableIndex = *p.IPRoute2TableIndex
+		}
+		if p.IPRoute2RuleIndex != nil {
+			def.IPRoute2RuleIndex = *p.IPRoute2RuleIndex
+		}
+		if p.AutoRedirect != nil {
+			def.AutoRedirect = *p.AutoRedirect
+		}
+		if p.AutoRedirectInputMark != nil {
+			def.AutoRedirectInputMark = *p.AutoRedirectInputMark
+		}
+		if p.AutoRedirectOutputMark != nil {
+			def.AutoRedirectOutputMark = *p.AutoRedirectOutputMark
+		}
+		if p.AutoRedirectIPRoute2FallbackRuleIndex != nil {
+			def.AutoRedirectIPRoute2FallbackRuleIndex = *p.AutoRedirectIPRoute2FallbackRuleIndex
+		}
+		if p.LoopbackAddress != nil {
+			def.LoopbackAddress = *p.LoopbackAddress
+		}
+		if p.StrictRoute != nil {
+			def.StrictRoute = *p.StrictRoute
+		}
+		if p.RouteAddress != nil {
+			def.RouteAddress = *p.RouteAddress
+		}
+		if p.RouteAddressSet != nil {
+			def.RouteAddressSet = *p.RouteAddressSet
+		}
+		if p.RouteExcludeAddress != nil {
+			def.RouteExcludeAddress = *p.RouteExcludeAddress
+		}
+		if p.RouteExcludeAddressSet != nil {
+			def.RouteExcludeAddressSet = *p.RouteExcludeAddressSet
+		}
+		if p.Inet4RouteAddress != nil {
+			def.Inet4RouteAddress = *p.Inet4RouteAddress
+		}
+		if p.Inet6RouteAddress != nil {
+			def.Inet6RouteAddress = *p.Inet6RouteAddress
+		}
+		if p.Inet4RouteExcludeAddress != nil {
+			def.Inet4RouteExcludeAddress = *p.Inet4RouteExcludeAddress
+		}
+		if p.Inet6RouteExcludeAddress != nil {
+			def.Inet6RouteExcludeAddress = *p.Inet6RouteExcludeAddress
+		}
+		if p.IncludeInterface != nil {
+			def.IncludeInterface = *p.IncludeInterface
+		}
+		if p.ExcludeInterface != nil {
+			def.ExcludeInterface = *p.ExcludeInterface
+		}
+		if p.IncludeUID != nil {
+			def.IncludeUID = *p.IncludeUID
+		}
+		if p.IncludeUIDRange != nil {
+			def.IncludeUIDRange = *p.IncludeUIDRange
+		}
+		if p.ExcludeUID != nil {
+			def.ExcludeUID = *p.ExcludeUID
+		}
+		if p.ExcludeUIDRange != nil {
+			def.ExcludeUIDRange = *p.ExcludeUIDRange
+		}
+		if p.IncludeAndroidUser != nil {
+			def.IncludeAndroidUser = *p.IncludeAndroidUser
+		}
+		if p.IncludePackage != nil {
+			def.IncludePackage = *p.IncludePackage
+		}
+		if p.ExcludePackage != nil {
+			def.ExcludePackage = *p.ExcludePackage
+		}
+		if p.IncludeMACAddress != nil {
+			def.IncludeMACAddress = *p.IncludeMACAddress
+		}
+		if p.ExcludeMACAddress != nil {
+			def.ExcludeMACAddress = *p.ExcludeMACAddress
+		}
+		if p.EndpointIndependentNat != nil {
+			def.EndpointIndependentNat = *p.EndpointIndependentNat
+		}
+		if p.UDPTimeout != nil {
+			def.UDPTimeout = *p.UDPTimeout
+		}
+		if p.ICMPTimeout != nil {
+			def.ICMPTimeout = *p.ICMPTimeout
+		}
+		if p.CongestionController != nil {
+			def.CongestionController = *p.CongestionController
+		}
+		if p.FileDescriptor != nil {
+			def.FileDescriptor = *p.FileDescriptor
+		}
+		if p.RecvMsgX != nil {
+			def.RecvMsgX = *p.RecvMsgX
+		}
+		if p.SendMsgX != nil {
+			def.SendMsgX = *p.SendMsgX
+		}
+	}
+	return def
+}
+
 func patchConfigs(w http.ResponseWriter, r *http.Request) {
 	general := &configSchema{}
 	if err := render.DecodeJSON(r.Body, &general); err != nil {
 		render.Status(r, http.StatusBadRequest)
 		render.JSON(w, r, ErrBadRequest)
-		return
-	}
-
-	if general.Tun != nil && general.Tun.Enable {
-		render.Status(r, http.StatusBadRequest)
-		render.JSON(w, r, newError("TUN is disabled in this build (taproom-slim)"))
 		return
 	}
 
@@ -122,6 +308,7 @@ func patchConfigs(w http.ResponseWriter, r *http.Request) {
 	listener.ReCreateRedir(pointerOrDefault(general.RedirPort, ports.RedirPort), tunnel.Tunnel)
 	listener.ReCreateTProxy(pointerOrDefault(general.TProxyPort, ports.TProxyPort), tunnel.Tunnel)
 	listener.ReCreateMixed(pointerOrDefault(general.MixedPort, ports.MixedPort), tunnel.Tunnel)
+	listener.ReCreateTun(pointerOrDefaultTun(general.Tun, listener.LastTunConf), tunnel.Tunnel)
 
 	if general.Mode != nil {
 		tunnel.SetMode(*general.Mode)

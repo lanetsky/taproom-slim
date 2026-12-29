@@ -63,7 +63,15 @@ func ParseListener(mapping map[string]any) (C.InboundListener, error) {
 		}
 		listener, err = IN.NewTunnel(tunnelOption)
 	case "tun":
-		return nil, fmt.Errorf("TUN inbound is disabled in this build (taproom-slim)")
+		tunOption := &IN.TunOption{
+			Stack:     C.TunMips,
+			DNSHijack: []string{"0.0.0.0:53"}, // default hijack all dns query
+		}
+		err = decoder.Decode(mapping, tunOption)
+		if err != nil {
+			return nil, err
+		}
+		listener, err = IN.NewTun(tunOption)
 	case "shadowsocks", "snell", "vmess", "vless", "trojan", "hysteria2", "hysteria2-realm", "tuic", "shadowquic", "anytls", "mieru", "sudoku", "trusttunnel", "naive":
 		return nil, fmt.Errorf("%s inbound is disabled in this build (taproom-slim)", proxyType)
 	default:

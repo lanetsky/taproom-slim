@@ -13,6 +13,7 @@ import (
 	"github.com/metacubex/mihomo/listener/http"
 	"github.com/metacubex/mihomo/listener/mixed"
 	"github.com/metacubex/mihomo/listener/redir"
+	"github.com/metacubex/mihomo/listener/sing_tun"
 	"github.com/metacubex/mihomo/listener/socks"
 	"github.com/metacubex/mihomo/listener/tproxy"
 	LT "github.com/metacubex/mihomo/listener/tunnel"
@@ -37,6 +38,7 @@ var (
 	tunnelTCPListeners  = map[string]*LT.Listener{}
 	tunnelUDPListeners  = map[string]*LT.PacketConn{}
 	inboundListeners = map[string]C.InboundListener{}
+	tunLister        *sing_tun.Listener
 
 	// lock for recreate function
 	socksMux   sync.Mutex
@@ -46,7 +48,9 @@ var (
 	mixedMux   sync.Mutex
 	tunnelMux  sync.Mutex
 	inboundMux sync.Mutex
+	tunMux     sync.Mutex
 
+	LastTunConf LC.Tun
 )
 
 type Ports struct {
@@ -55,6 +59,13 @@ type Ports struct {
 	RedirPort  int `json:"redir-port"`
 	TProxyPort int `json:"tproxy-port"`
 	MixedPort  int `json:"mixed-port"`
+}
+
+func GetTunConf() LC.Tun {
+	if tunLister == nil {
+		return LastTunConf
+	}
+	return tunLister.Config()
 }
 
 func AllowLan() bool {
@@ -313,6 +324,45 @@ func ReCreateMixed(port int, tunnel C.Tunnel) {
 	log.Infoln("Mixed(http+socks) proxy listening at: %s", mixedListener.Address())
 }
 
+func ReCreateTun(tunConf LC.Tun, tunnel C.Tunnel) {
+	tunConf.Sort()
+
+	tunMux.Lock()
+	defer func() {
+		LastTunConf = tunConf
+		tunMux.Unlock()
+	}()
+
+	var err error
+	defer func() {
+		if err != nil {
+			log.Errorln("Start TUN listening error: %s", err.Error())
+			tunConf.Enable = false
+		}
+	}()
+
+	if tunConf.Equal(LastTunConf) {
+		if tunLister != nil { // some default value in dialer maybe changed when config reload, reset at here
+			tunLister.OnReload()
+		}
+		return
+	}
+
+	closeTunListener()
+
+	if !tunConf.Enable {
+		return
+	}
+
+	lister, err := sing_tun.New(tunConf, tunnel)
+	if err != nil {
+		return
+	}
+	tunLister = lister
+
+	log.Infoln("[TUN] Tun adapter listening at: %s", tunLister.Address())
+}
+
 func PatchTunnel(tunnels []LC.Tunnel, tunnel C.Tunnel) {
 	tunnelMux.Lock()
 	defer tunnelMux.Unlock()
@@ -488,3 +538,13 @@ func genAddr(host string, port int, allowLan bool) string {
 	return fmt.Sprintf("127.0.0.1:%d", port)
 }
 
+func closeTunListener() {
+	if tunLister != nil {
+		tunLister.Close()
+		tunLister = nil
+	}
+}
+
+func Cleanup() {
+	closeTunListener()
+}

@@ -22,6 +22,7 @@ require (
 	github.com/metacubex/sing-mux v0.3.14
 	github.com/metacubex/sing-shadowsocks v0.2.14
 	github.com/metacubex/sing-shadowsocks2 v0.2.8
+	github.com/metacubex/sing-tun v0.4.30
 	github.com/metacubex/sing-vmess v0.2.5
 	github.com/metacubex/tfo-go v0.0.0-20261223020103-e3b22b78be54
 	github.com/metacubex/tls v0.1.9
@@ -37,6 +38,20 @@ require (
 	go.uber.org/automaxprocs v1.6.0
 	go.yaml.in/yaml/v3 v3.0.5
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
+)
+
+require (
+	github.com/go-ole/go-ole v1.3.0 // indirect
+	github.com/google/btree v1.1.3 // indirect
+	github.com/google/go-cmp v0.6.0 // indirect
+	github.com/mdlayher/netlink v1.7.2 // indirect
+	github.com/mdlayher/socket v0.5.1 // indirect
+	github.com/metacubex/gvisor v0.0.0-20260922041103-e2cbcd6e7400 // indirect
+	github.com/metacubex/mipstack v0.0.0-20261019124225-9a80a07eaeb9 // indirect
+	github.com/metacubex/nftables v0.0.0-20260426003805-208c2c1ba2cb // indirect
+	github.com/sagernet/netlink v0.0.0-20240612041022-b9a21c07ac6a // indirect
+	github.com/vishvananda/netns v0.0.5 // indirect
+	golang.org/x/time v0.10.0 // indirect
 )
 
 // lastest version compatible with golang1.20

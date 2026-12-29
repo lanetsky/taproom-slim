@@ -42,10 +42,6 @@
               "-X github.com/metacubex/mihomo/constant.BuildTime=${version}"
             ];
             
-            tags = [
-              "with_gvisor"
-            ];
-
             # Network required 
             doCheck = false;
 

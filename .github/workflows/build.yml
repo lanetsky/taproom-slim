@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*-taproom'
+      - 'v*-taproom-*'
   workflow_dispatch:
 
 permissions:
@@ -30,12 +31,12 @@ jobs:
         shell: bash
         run: |
           ref="${GITHUB_REF_NAME}"
-          if [[ "$ref" == v*-taproom ]]; then
+          if [[ "$ref" == v*-taproom || "$ref" == v*-taproom-* ]]; then
             version="${ref#v}"
           else
             version="0.0.0-taproom-dev"
           fi
-          asset_version="${version%-taproom}"
+          asset_version="${version%%-taproom*}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "asset_version=${asset_version}" >> "$GITHUB_OUTPUT"
           echo "build_time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"

@@ -1,7 +1,7 @@
 # Taproom Slim
 
 Slim fork of [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) for the **Taproom** Nikki router build.
-Base tag: **v1.19.36**. Version: **`1.19.36-taproom`**. License: **GPL-3.0** (see `LICENSE`).
+Base tag: **v1.19.36**. Version: **`1.19.36-taproom-2`**. License: **GPL-3.0** (see `LICENSE`).
 
 This is a full source fork: code is physically removed from the tree, no patch layer and no custom build tags are used.
 `git diff v1.19.36..main` is the complete list of changes.
@@ -144,16 +144,19 @@ This is a full source fork: code is physically removed from the tree, no patch l
 ## Сборка
 
 - Go 1.26, `CGO_ENABLED=0`, `GOOS=linux`, `GOARCH=arm64`, **без build-тегов**.
-- CI: `.github/workflows/build.yml`, триггер — тег `v*-taproom` (и `workflow_dispatch`).
+- CI: `.github/workflows/build.yml`, триггер — теги `v*-taproom` и `v*-taproom-*` (и `workflow_dispatch`).
   Если push тега не запустил workflow (некоторые токены/боты не триггерят `push`-события), запустите вручную:
-  `gh workflow run build.yml --ref refs/tags/v1.19.36-taproom` (или `workflow_dispatch` в API на ref тега) — шаги сборки и релиза выполнятся по `GITHUB_REF_NAME`.
-- Релизный тег: `v1.19.36-taproom`; ассет: `mihomo-linux-arm64-v1.19.36.gz`, `checksums.txt`,
-  `taproom-slim-source.tar.gz` (архив исходников тега, GPL-3.0).
+  `gh workflow run build.yml --ref refs/tags/v1.19.36-taproom-2` (или `workflow_dispatch` в API на ref тега) — шаги сборки и релиза выполнятся по `GITHUB_REF_NAME`.
+- Текущий релизный тег: `v1.19.36-taproom-2`; версия ядра `1.19.36-taproom-2`; ассет: `mihomo-linux-arm64-v1.19.36.gz`
+  (`asset_version` = часть тега до `-taproom`), `checksums.txt`, `taproom-slim-source.tar.gz` (архив исходников тега, GPL-3.0).
+- История релизов:
+  - `v1.19.36-taproom` — первый slim-релиз (TUN ещё вырезан);
+  - `v1.19.36-taproom-2` — TUN возвращён, вырезан только gVisor (`mips`/`system`).
 - Локально:
 
 ```sh
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
-  -ldflags "-s -w -buildid= -X github.com/metacubex/mihomo/constant.Version=1.19.36-taproom" \
+  -ldflags "-s -w -buildid= -X github.com/metacubex/mihomo/constant.Version=1.19.36-taproom-2" \
   -o mihomo-linux-arm64-v1.19.36 .
 gzip -9 -n -c mihomo-linux-arm64-v1.19.36 > mihomo-linux-arm64-v1.19.36.gz
 ```
@@ -184,11 +187,11 @@ gzip -9 -n -c mihomo-linux-arm64-v1.19.36 > mihomo-linux-arm64-v1.19.36.gz
 
 ## Совместимость с Nikki (router)
 
-- В `F:\nikkiopen` (`nikki/Makefile`) URL ядра:
-  `https://github.com/lanetsky/taproom-slim/releases/download/v$(PKG_VERSION)-taproom/mihomo-linux-arm64-v$(PKG_VERSION).gz`.
-- `mixin.uc`/`nikki.conf`/`nikki.init`/LuCI не должны писать `tun:` (и `tun_*`), `find-process-mode` (`match_process`).
-- `nikki.init` при старте вычищает из профиля `del(.tun) | del(.find-process-mode)` и `listeners[type=tun]`.
-- Удалены из `nikki.conf`: `tun_*`, `core.tun_listener_name`, `proxy.tun_timeout`, `proxy.tun_interval`, `mixin.match_process`.
+- В `F:\nikkiopen` (`nikki/Makefile`) `MIHOMO_VERSION:=1.19.36-taproom-2`, URL ядра:
+  `https://github.com/lanetsky/taproom-slim/releases/download/v$(MIHOMO_VERSION)/mihomo-linux-arm64-v$(PKG_VERSION).gz`.
+- `mixin.uc` пишет секцию `tun:` (стеки только `system`/`mips`), но **не** пишет `find-process-mode` (`match_process` удалён).
+- `nikki.init` при старте вычищает из профиля только `del(.find-process-mode)`; `tun:` и `listeners[type=tun]` сохраняются.
+- В `nikki.conf` оставлены `tun_*`, `core.tun_listener_name`, `proxy.tun_timeout`, `proxy.tun_interval` (`tun_stack 'system'`); удалён `mixin.match_process`.
 
 ---
 

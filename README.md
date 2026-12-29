@@ -151,7 +151,7 @@ This is a full source fork: code is physically removed from the tree, no patch l
   (`asset_version` = часть тега до `-taproom`), `checksums.txt`, `taproom-slim-source.tar.gz` (архив исходников тега, GPL-3.0).
 - История релизов:
   - `v1.19.36-taproom` — первый slim-релиз (TUN ещё вырезан);
-  - `v1.19.36-taproom-2` — TUN возвращён, вырезан только gVisor (`mips`/`system`).
+  - `v1.19.36-taproom-2` — TUN возвращён, вырезан только gVisor (`mips`/`system`); raw 22.0 MiB, gzip 8.08 MiB.
 - Локально:
 
 ```sh
